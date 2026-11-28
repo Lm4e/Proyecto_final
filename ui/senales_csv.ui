@@ -13,6 +13,11 @@
   <property name="windowTitle">
    <string>Form</string>
   </property>
+  <property name="styleSheet">
+   <string notr="true">QWidget { background-color: rgb(240, 255, 248); font-family: &quot;Sitka Subheading&quot;; font-size: 10pt; color: #264653; }
+QPushButton { background-color: rgb(136, 199, 217); color: white; border-radius: 6px; padding: 6px; }
+QTabBar::tab:selected { background-color: rgb(136, 199, 217); color: white; }</string>
+  </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
     <layout class="QVBoxLayout" name="verticalLayout">
@@ -20,6 +25,9 @@
       <layout class="QHBoxLayout" name="horizontalLayout">
        <item>
         <widget class="QPushButton" name="btn_cargar_csv">
+         <property name="styleSheet">
+          <string notr="true">background-color: rgb(136, 199, 217);</string>
+         </property>
          <property name="text">
           <string>Cargar CSV</string>
          </property>
@@ -43,10 +51,17 @@
         </widget>
        </item>
        <item>
-        <widget class="QComboBox" name="combo_condicion"/>
+        <widget class="QComboBox" name="combo_condicion">
+         <property name="styleSheet">
+          <string notr="true">background-color: rgb(255, 255, 255);</string>
+         </property>
+        </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btn_volver">
+         <property name="styleSheet">
+          <string notr="true">background-color: rgb(136, 199, 217);</string>
+         </property>
          <property name="text">
           <string>Volver</string>
          </property>
@@ -73,6 +88,9 @@
          </item>
          <item>
           <widget class="QTableWidget" name="tabla_info">
+           <property name="styleSheet">
+            <string notr="true">background-color: rgb(255, 255, 255);</string>
+           </property>
            <attribute name="horizontalHeaderStretchLastSection">
             <bool>true</bool>
            </attribute>
@@ -87,6 +105,9 @@
          </item>
          <item>
           <widget class="QTableWidget" name="tabla_describe">
+           <property name="styleSheet">
+            <string notr="true">background-color: rgb(255, 255, 255);</string>
+           </property>
            <attribute name="horizontalHeaderStretchLastSection">
             <bool>true</bool>
            </attribute>
@@ -112,7 +133,11 @@
             </widget>
            </item>
            <item>
-            <widget class="QComboBox" name="combo_canal"/>
+            <widget class="QComboBox" name="combo_canal">
+             <property name="styleSheet">
+              <string notr="true">background-color: rgb(255, 255, 255);</string>
+             </property>
+            </widget>
            </item>
            <item>
             <widget class="QLabel" name="lbl_scatter">
@@ -135,7 +160,11 @@
             </widget>
            </item>
            <item>
-            <widget class="QComboBox" name="combo_canal_x"/>
+            <widget class="QComboBox" name="combo_canal_x">
+             <property name="styleSheet">
+              <string notr="true">background-color: rgb(255, 255, 255);</string>
+             </property>
+            </widget>
            </item>
            <item>
             <widget class="QLabel" name="lbl_y">
@@ -148,7 +177,11 @@
             </widget>
            </item>
            <item>
-            <widget class="QComboBox" name="combo_canal_y"/>
+            <widget class="QComboBox" name="combo_canal_y">
+             <property name="styleSheet">
+              <string notr="true">background-color: rgb(255, 255, 255);</string>
+             </property>
+            </widget>
            </item>
            <item>
             <widget class="QPushButton" name="btn_graficar">
@@ -190,7 +223,11 @@
             </widget>
            </item>
            <item>
-            <widget class="QComboBox" name="combo_canal_izq"/>
+            <widget class="QComboBox" name="combo_canal_izq">
+             <property name="styleSheet">
+              <string notr="true">background-color: rgb(255, 255, 255);</string>
+             </property>
+            </widget>
            </item>
            <item>
             <widget class="QLabel" name="lbl_der">
@@ -203,7 +240,11 @@
             </widget>
            </item>
            <item>
-            <widget class="QComboBox" name="combo_canal_der"/>
+            <widget class="QComboBox" name="combo_canal_der">
+             <property name="styleSheet">
+              <string notr="true">background-color: rgb(255, 255, 255);</string>
+             </property>
+            </widget>
            </item>
            <item>
             <widget class="QPushButton" name="btn_diferencia">
