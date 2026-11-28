@@ -9,8 +9,9 @@ from Vista import (
     VentanaMenuSenales,
     VentanaRegistro,
     VentanaImagenes,
+    VentanaSenalesCSV
 )
-from Controlador import Coordinador, ControladorImagenes
+from Controlador import Coordinador, ControladorImagenes, ControladorCSV
 
 
 def main():
@@ -33,6 +34,9 @@ def main():
     v_menu_sen.asignarControlador(coordinador)
     v_registro.asignarControlador(coordinador)
     v_imagenes.asignarControlador(ControladorImagenes(modelo))
+    v_csv = VentanaSenalesCSV()
+    ControladorCSV(v_csv, v_menu_sen)
+    coordinador.ventana_csv = v_csv
 
     coordinador.iniciar()
     sys.exit(app.exec())

@@ -1,4 +1,5 @@
 from Modelo import VolumenImagen
+from Modelo import Abrir_csv
 
 class Coordinador:
     def __init__(self, modelo, v_bienvenida, v_login, v_menu_img, v_menu_sen, v_registro):
@@ -109,3 +110,58 @@ class ControladorImagenes:
     def binarizar(self, plano, i, umbral, kernel, tipo):
         img = self._vol.binarizar(plano, i, umbral, kernel, tipo)
         return img, self._vol.extension(plano, img)
+
+
+# Módulo del CSV
+class ControladorCSV:
+    """Controlador del módulo de señales CSV: lleva los pedidos de la vista al modelo y devuelve el resultado."""
+
+    def __init__(self, vista, ventana_menu=None):
+        self.__vista = vista
+        self.__menu = ventana_menu      # menú de señales, al que se vuelve con "Volver"
+        self.__archivo = None           # objeto Abrir_csv cargado actualmente
+        vista.asignarControlador(self)
+
+    def cargar_csv(self, ruta):
+        try:
+            archivo = Abrir_csv(ruta)
+        except (FileNotFoundError, ValueError) as error:
+            self.__vista.mensaje(str(error), error=True)
+            return
+        self.__archivo = archivo
+        self.__vista.mostrar_archivo(ruta, archivo.ver_forma(), archivo.ver_canales(),
+                                     archivo.ver_condiciones(), archivo.ver_info(), archivo.ver_describe())
+
+    def graficar(self, condicion, canal, canal_x, canal_y):
+        if not self.__hay_archivo():
+            return
+        try:
+            serie = self.__archivo.serie_canal(condicion, canal)
+            datos_x = self.__archivo.serie_canal(condicion, canal_x)
+            datos_y = self.__archivo.serie_canal(condicion, canal_y)
+        except ValueError as error:
+            self.__vista.mensaje(str(error), error=True)
+            return
+        self.__vista.dibujar_condicion(condicion, canal, serie.index, serie.values,
+                                       canal_x, datos_x.values, canal_y, datos_y.values)
+
+    def graficar_diferencia(self, condicion, canal_izq, canal_der):
+        if not self.__hay_archivo():
+            return
+        try:
+            diferencia = self.__archivo.diferencia_interhemisferica(condicion, canal_izq, canal_der)
+        except ValueError as error:
+            self.__vista.mensaje(str(error), error=True)
+            return
+        self.__vista.dibujar_diferencia(condicion, canal_izq, canal_der, diferencia.index, diferencia.values)
+
+    def volver(self):
+        self.__vista.hide()
+        if self.__menu is not None:
+            self.__menu.show()
+
+    def __hay_archivo(self):
+        if self.__archivo is None:
+            self.__vista.mensaje("Primero cargue un archivo CSV.", error=True)
+            return False
+        return True

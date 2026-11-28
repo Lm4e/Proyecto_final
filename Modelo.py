@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 import pydicom
 import nibabel as nib
+import pandas as pd
 
 class BaseDatos:
     def __init__(self, nombre_bd="proyecto_bio.db"):
@@ -274,3 +275,82 @@ class VolumenImagen:
                 "voxel_alto": self.voxel[0], "voxel_ancho": self.voxel[1],
                 "voxel_largo": self.voxel[2], "dimensiones": self.matriz.shape,
                 "ruta": self.ruta}
+
+
+# Módulo de CSV
+class Abrir_csv:
+    """Modelo del módulo de señales CSV: solo carga y calcula, no dibuja nada."""
+
+    def __init__(self, nombre_archivo):
+        try:
+            df = pd.read_csv(nombre_archivo)
+        except FileNotFoundError:
+            raise FileNotFoundError(f"Error, archivo {nombre_archivo} no encontrado.")
+        except (pd.errors.EmptyDataError, pd.errors.ParserError):
+            raise ValueError(f"Error, el archivo {nombre_archivo} no es un CSV válido.")
+
+        for columna in ("time_ms", "condition"):
+            if columna not in df.columns:
+                raise ValueError(f"Error, el archivo no tiene la columna {columna}.")
+
+        self.__nombre = nombre_archivo
+        self.__df = df.set_index("time_ms")
+        self.__condiciones = []
+        for c in self.__df.loc[:, "condition"].dropna():
+            if int(c) not in self.__condiciones:
+                self.__condiciones.append(int(c))
+        self.__condiciones.sort()
+
+    def ver_nombre(self):
+        return self.__nombre
+
+    def ver_dataframe(self):
+        return self.__df.copy()
+
+    def ver_canales(self):
+        canales = []
+        for c in self.__df.columns:
+            if c != "subject" and c != "condition":
+                canales.append(c)
+        return canales
+
+    def ver_condiciones(self):
+        return list(self.__condiciones)
+
+    def ver_forma(self):
+        # (filas, columnas) contando también time_ms, que es el índice
+        return self.__df.shape[0], self.__df.shape[1] + 1
+
+    # Equivalente a df.info(): por cada columna, cuántos datos no nulos tiene y de qué tipo es
+    def ver_info(self):
+        tabla = self.__df.reset_index()
+        info = []
+        for c in tabla.columns:
+            info.append((c, int(tabla[c].count()), str(tabla[c].dtype)))
+        return info
+
+    def ver_describe(self):
+        return self.__df.describe()
+
+    # Filas de una condición (el índice es el tiempo en ms)
+    def datos_condicion(self, condicion):
+        if condicion not in self.__condiciones:
+            raise ValueError("Error, la condición elegida no existe en el archivo")
+        return self.__df.loc[self.__df.loc[:, "condition"] == condicion]
+
+    def serie_canal(self, condicion, canal):
+        if canal not in self.ver_canales():
+            raise ValueError(f"Error, el canal {canal} no existe en el archivo")
+        return self.datos_condicion(condicion).loc[:, canal]
+
+    # Diferencia interhemisférica: canal izquierdo - canal derecho (en µV)
+    def diferencia_interhemisferica(self, condicion, canal_izq, canal_der):
+        if canal_izq == canal_der:
+            raise ValueError("Error, debe elegir dos canales diferentes")
+        izquierdo = self.serie_canal(condicion, canal_izq)
+        derecho = self.serie_canal(condicion, canal_der)
+        return izquierdo.sub(derecho)
+
+    def __str__(self):
+        filas, columnas = self.ver_forma()
+        return f"Archivo CSV: {self.__nombre} ({filas} filas x {columnas} columnas)"

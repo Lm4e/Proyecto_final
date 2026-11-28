@@ -5,6 +5,24 @@ from qt_compat import (
     ECHO_PASSWORD, QDialog, QMessageBox, QPainter, QPixmap, QPushButton, QWidget, loadUi, QFileDialog, QTableWidgetItem
 )
 
+from qt_compat import QT_VERSION
+
+# qt_compat solo exporta lo básico; lo demás se importa según la versión de Qt que esté en uso
+if QT_VERSION == 6:
+    from PyQt6.QtWidgets import QFileDialog, QTableWidgetItem, QVBoxLayout
+    from PyQt6.QtCore import Qt
+    _SOLO_LECTURA = ~Qt.ItemFlag.ItemIsEditable
+else:
+    from PyQt5.QtWidgets import QFileDialog, QTableWidgetItem, QVBoxLayout
+    from PyQt5.QtCore import Qt
+    _SOLO_LECTURA = ~Qt.ItemIsEditable
+
+from matplotlib.figure import Figure
+try:
+    from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
+except ImportError:   # matplotlib antiguo
+    from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
+
 CARPETA_UI = os.path.join(os.path.dirname(__file__), "ui")
 
 
@@ -398,3 +416,164 @@ class VentanaImagenes(QWidget):
             self.lienzo_bina.mostrar(img, ext)
         except ValueError as e:
             self.lienzo_bina.aviso(str(e))
+
+# Módulo del CSV
+
+# Lienzos de matplotlib que se dibujan DENTRO de la interfaz (nada de plt.show())
+class LienzoCondicion(FigureCanvas):
+    """Una sola figura con los 3 gráficos: stem arriba, histograma y scatter abajo."""
+
+    def __init__(self):
+        self.fig = Figure(figsize=(9, 7), dpi=100)
+        cuadricula = self.fig.add_gridspec(2, 2)
+        self.eje_stem = self.fig.add_subplot(cuadricula[0, :])
+        self.eje_hist = self.fig.add_subplot(cuadricula[1, 0])
+        self.eje_scatter = self.fig.add_subplot(cuadricula[1, 1])
+        super().__init__(self.fig)
+
+
+class LienzoDiferencia(FigureCanvas):
+    def __init__(self):
+        self.fig = Figure(figsize=(9, 5), dpi=100)
+        self.eje = self.fig.add_subplot(111)
+        super().__init__(self.fig)
+
+
+class VentanaSenalesCSV(QWidget):
+    def __init__(self):
+        super().__init__()
+        loadUi(os.path.join(CARPETA_UI, "senales_csv.ui"), self)
+        self.setWindowTitle("Señales CSV")
+        self._controlador = None
+
+        # Los espacios vacíos (campo_graficos y campo_diferencia) se diseñan en Designer;
+        # aquí solo se les pega el lienzo de matplotlib (como en el ejemplo del profe)
+        self.lienzo_condicion = LienzoCondicion()
+        self.__pegar_lienzo(self.campo_graficos, self.lienzo_condicion)
+        self.lienzo_diferencia = LienzoDiferencia()
+        self.__pegar_lienzo(self.campo_diferencia, self.lienzo_diferencia)
+
+        self.lbl_archivo.setText("Ningún archivo cargado")
+        self.btn_cargar_csv.clicked.connect(self.__al_cargar)
+        self.btn_graficar.clicked.connect(self.__al_graficar)
+        self.btn_diferencia.clicked.connect(self.__al_calcular_diferencia)
+        self.btn_volver.clicked.connect(self.__al_volver)
+
+    def asignarControlador(self, c):
+        self._controlador = c
+
+    # ---------- Lo que el controlador le pide a la vista ----------
+    def mensaje(self, texto, error=False):
+        if error:
+            QMessageBox.warning(self, "Aviso", texto)
+        else:
+            QMessageBox.information(self, "Información", texto)
+
+    def mostrar_archivo(self, nombre, forma, canales, condiciones, info, describe):
+        self.lbl_archivo.setText(f"{os.path.basename(nombre)}  |  {forma[0]} filas x {forma[1]} columnas")
+
+        # Combos: condición (compartida por todos los gráficos) y canales
+        self.combo_condicion.clear()
+        self.combo_condicion.addItems([str(c) for c in condiciones])
+        for combo in (self.combo_canal, self.combo_canal_x, self.combo_canal_y,
+                      self.combo_canal_izq, self.combo_canal_der):
+            combo.clear()
+            combo.addItems(canales)
+        # Para que scatter y diferencia no arranquen con el mismo canal repetido
+        if len(canales) > 1:
+            self.combo_canal_y.setCurrentIndex(1)
+            self.combo_canal_der.setCurrentIndex(1)
+
+        # Info (equivalente a df.info()) y Describe (df.describe())
+        self.__llenar_tabla(self.tabla_info, ["Columna", "No nulos", "Tipo"],
+                            [[c, str(n), t] for c, n, t in info])
+        filas = [[f"{v:.3f}" for v in describe.loc[estadistico]] for estadistico in describe.index]
+        self.__llenar_tabla(self.tabla_describe, list(describe.columns), filas, list(describe.index))
+
+    def dibujar_condicion(self, condicion, canal, tiempo, amplitud, canal_x, datos_x, canal_y, datos_y):
+        lienzo = self.lienzo_condicion
+
+        # 1. Stem del canal elegido, con una línea vertical roja en t = 0 ms
+        eje = lienzo.eje_stem
+        eje.clear()
+        eje.stem(tiempo, amplitud, markerfmt=".", basefmt=" ")
+        eje.axvline(0, color="red", linestyle="--", label="t = 0 ms")
+        eje.set_title(f"Stem del canal {canal} - Condición {condicion}", fontsize=10)
+        eje.set_xlabel("Tiempo (ms)")
+        eje.set_ylabel("Amplitud (µV)")
+        eje.legend(loc="upper right")
+
+        # 2. Histograma del mismo canal
+        eje = lienzo.eje_hist
+        eje.clear()
+        eje.hist(amplitud, bins=30, edgecolor="black")
+        eje.set_title(f"Histograma del canal {canal} - Condición {condicion}", fontsize=10)
+        eje.set_xlabel("Amplitud (µV)")
+        eje.set_ylabel("Frecuencia (número de muestras)")
+
+        # 3. Scatter entre dos canales
+        eje = lienzo.eje_scatter
+        eje.clear()
+        eje.scatter(datos_x, datos_y, s=5)
+        eje.set_title(f"Scatter {canal_x} vs {canal_y} - Condición {condicion}", fontsize=10)
+        eje.set_xlabel(f"Canal {canal_x} (µV)")
+        eje.set_ylabel(f"Canal {canal_y} (µV)")
+
+        lienzo.fig.tight_layout()
+        lienzo.draw()
+
+    def dibujar_diferencia(self, condicion, canal_izq, canal_der, tiempo, diferencia):
+        lienzo = self.lienzo_diferencia
+        eje = lienzo.eje
+        eje.clear()
+        eje.plot(tiempo, diferencia)
+        eje.axvline(0, color="red", linestyle="--", label="t = 0 ms")
+        eje.set_title(f"Diferencia interhemisférica {canal_izq} - {canal_der} - Condición {condicion}", fontsize=10)
+        eje.set_xlabel("Tiempo (ms)")
+        eje.set_ylabel("Diferencia de amplitud (µV)")
+        eje.legend(loc="upper right")
+        lienzo.fig.tight_layout()
+        lienzo.draw()
+
+    # ---------- Utilidades internas ----------
+    def __pegar_lienzo(self, campo, lienzo):
+        # Si el campo no tiene layout (Designer no lo crea en un widget vacío), se crea aquí
+        layout = campo.layout()
+        if layout is None:
+            layout = QVBoxLayout(campo)
+        layout.addWidget(lienzo)
+
+    def __llenar_tabla(self, tabla, columnas, filas, encabezados_fila=None):
+        tabla.clear()
+        tabla.setColumnCount(len(columnas))
+        tabla.setRowCount(len(filas))
+        tabla.setHorizontalHeaderLabels([str(c) for c in columnas])
+        if encabezados_fila is not None:
+            tabla.setVerticalHeaderLabels([str(e) for e in encabezados_fila])
+        for i, fila in enumerate(filas):
+            for j, valor in enumerate(fila):
+                item = QTableWidgetItem(str(valor))
+                item.setFlags(item.flags() & _SOLO_LECTURA)   # solo lectura
+                tabla.setItem(i, j, item)
+        tabla.resizeColumnsToContents()
+
+    def __condicion(self):
+        texto = self.combo_condicion.currentText()
+        return int(texto) if texto != "" else None
+
+    # ---------- Eventos (solo avisan al controlador) ----------
+    def __al_cargar(self):
+        ruta, _ = QFileDialog.getOpenFileName(self, "Abrir archivo CSV", "", "Archivos CSV (*.csv);;Todos los archivos (*)")
+        if ruta:
+            self._controlador.cargar_csv(ruta)
+
+    def __al_graficar(self):
+        self._controlador.graficar(self.__condicion(), self.combo_canal.currentText(),
+                                   self.combo_canal_x.currentText(), self.combo_canal_y.currentText())
+
+    def __al_calcular_diferencia(self):
+        self._controlador.graficar_diferencia(self.__condicion(), self.combo_canal_izq.currentText(),
+                                              self.combo_canal_der.currentText())
+
+    def __al_volver(self):
+        self._controlador.volver()
