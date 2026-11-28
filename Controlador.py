@@ -1,3 +1,5 @@
+from Modelo import VolumenImagen
+
 class Coordinador:
     def __init__(self, modelo, v_bienvenida, v_login, v_menu_img, v_menu_sen, v_registro):
         self._modelo = modelo
@@ -73,3 +75,37 @@ class Coordinador:
     def abrir_ventana_mat(self):
         if self.ventana_mat is not None:
             self.ventana_mat.show()
+
+# Imágenes
+
+class ControladorImagenes:
+    def __init__(self, bd):
+        self._bd = bd          
+        self._vol = None       
+
+    def hay_volumen(self):
+        return self._vol is not None
+
+    def cargar(self, ruta):
+        self._vol = VolumenImagen(ruta)
+        # registro en la base de datos
+        self._bd.guardar_dicom(self._vol.registro())     
+        return self._vol.datos()
+
+    def num_cortes(self, plano):
+        return self._vol.num_cortes(plano)
+
+    def corte(self, plano, i):
+        img = self._vol.obtener_corte(plano, i)
+        return img, self._vol.extension(plano, img)
+
+    def rotar(self, grados):
+        self._vol.corregir_angulo(grados)
+
+    def ecualizar(self, plano, i):
+        antes, despues = self._vol.ecualizar(plano, i)
+        return antes, despues, self._vol.extension(plano, antes)
+
+    def binarizar(self, plano, i, umbral, kernel, tipo):
+        img = self._vol.binarizar(plano, i, umbral, kernel, tipo)
+        return img, self._vol.extension(plano, img)

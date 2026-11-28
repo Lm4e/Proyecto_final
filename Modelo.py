@@ -1,6 +1,10 @@
+import os
 from datetime import datetime
 import sqlite3
-
+import cv2
+import numpy as np
+import pydicom
+import nibabel as nib
 
 class BaseDatos:
     def __init__(self, nombre_bd="proyecto_bio.db"):
@@ -124,3 +128,149 @@ class BaseDatos:
             return False, f"El usuario '{usuario}' ya existe, elige otro"
         finally:
             conn.close()
+
+# ======================= MODULO IMAGENES =======================
+PLANOS = ("transversal", "coronal", "sagital")
+TIPOS = {"Binary": cv2.THRESH_BINARY, "Binary_inv": cv2.THRESH_BINARY_INV,
+         "Trunc": cv2.THRESH_TRUNC, "ToZero": cv2.THRESH_TOZERO,
+         "ToZero_inv": cv2.THRESH_TOZERO_INV}
+
+
+def normalizar(img):
+    """Lleva cualquier imagen al rango 0-255 (uint8)."""
+    img = img.astype(np.float32)
+    minimo = img.min()
+    maximo = img.max()
+    if maximo == minimo:                      # imagen de un solo tono (evita dividir por cero)
+        return np.zeros(img.shape, np.uint8)
+    img = (img - minimo) / (maximo - minimo) * 255
+    return img.astype(np.uint8)
+
+
+class VolumenImagen:
+    def __init__(self, ruta):
+        self.ruta = ruta
+        self.paciente, self.modalidad = "N/A", "IMG"
+        self.voxel = (1.0, 1.0, 1.0)      # alto, ancho, largo (mm)
+        self.base = "transversal"          # plano en que se adquirieron los cortes
+        self._cargar(ruta)                 # llena self.matriz (cortes, filas, columnas)
+
+        if self.matriz.dtype not in (np.uint8, np.uint16, np.int16, np.float32):
+            self.matriz = self.matriz.astype(np.float32)
+#tamaño duplicado cortes
+        cortes = []
+        for corte in self.matriz:
+            cortes.append(cv2.resize(corte, None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR))
+        self.volumen = np.stack(cortes)
+        self.voxel_esc = (self.voxel[0] / 2, self.voxel[1] / 2, self.voxel[2])
+        self.activo = self.volumen         # volumen que se muestra (rotado o no)
+
+    # carga
+    def _cargar(self, ruta):
+        if os.path.isdir(ruta):
+            self._cargar_dicom(ruta)
+        elif ruta.lower().endswith((".nii", ".nii.gz")):
+            nii = nib.load(ruta)
+            datos = np.asanyarray(nii.dataobj).astype(np.float32)
+            self.matriz = np.transpose(datos, (2, 1, 0))[:, ::-1, :]
+            z = nii.header.get_zooms()
+            self.voxel = (float(z[1]), float(z[0]), float(z[2]))
+            self.modalidad = "NIFTI"
+        else: 
+            img = cv2.imdecode(np.fromfile(ruta, np.uint8), cv2.IMREAD_GRAYSCALE)
+            if img is None:
+                raise ValueError("No se pudo leer la imagen")
+            self.matriz = img[np.newaxis]
+
+    def _cargar_dicom(self, carpeta):
+        lista = []
+        for raiz, _, nombres in os.walk(carpeta):
+            lista += [pydicom.dcmread(os.path.join(raiz, n)) for n in nombres
+                      if n.lower().endswith(".dcm")]
+        if not lista:
+            raise ValueError("No hay archivos .dcm en la carpeta")
+        f, c = lista[0].Rows, lista[0].Columns
+        lista = [d for d in lista if (d.Rows, d.Columns) == (f, c)]
+        lista.sort(key=self._posicion)
+
+        d = lista[0]
+        self.paciente, self.modalidad = str(d.PatientName), str(d.Modality)
+        esp = d.PixelSpacing
+        self.voxel = (float(esp[0]), float(esp[1]), float(getattr(d, "SliceThickness", 1.0)))
+        try:  
+            o = np.array(d.ImageOrientationPatient, float)
+            normal = np.abs(np.cross(o[:3], o[3:]))
+            self.base = ("sagital", "coronal", "transversal")[int(np.argmax(normal))]
+        except AttributeError:
+            pass
+        self.matriz = np.stack([x.pixel_array for x in lista])
+
+    def _posicion(d):  # ordena por posicion real
+        try:
+            o = np.array(d.ImageOrientationPatient, float)
+            return float(np.dot(np.cross(o[:3], o[3:]), np.array(d.ImagePositionPatient, float)))
+        except AttributeError:
+            return float(getattr(d, "InstanceNumber", 0))
+
+    # Planos
+    def _eje(self, plano):
+        resto = [p for p in PLANOS if p != self.base]
+        return {self.base: 0, resto[0]: 1, resto[1]: 2}[plano]
+
+    def num_cortes(self, plano):
+        return self.activo.shape[self._eje(plano)]
+
+    def obtener_corte(self, plano, i):
+        n = self.num_cortes(plano)
+        if not 0 <= i < n:
+            raise ValueError(f"El corte debe estar entre 1 y {n}")
+        e, v = self._eje(plano), self.activo
+        img = v[i] if e == 0 else (v[:, i, :] if e == 1 else v[:, :, i])
+        img = normalizar(img)
+        if e != 0 and self.base == "transversal":
+            img = img[::-1].copy()               # cabeza arriba
+        return img
+
+    def extension(self, plano, img):
+        """extent de imshow en mm: asi cada pixel respeta el tamaño real (aspect)."""
+        mm_f, mm_c, mm_z = self.voxel_esc
+        mm_alto, mm_ancho = {0: (mm_f, mm_c), 1: (mm_z, mm_c), 2: (mm_z, mm_f)}[self._eje(plano)]
+        return [0, img.shape[1] * mm_ancho, img.shape[0] * mm_alto, 0]   # izq, der, abajo, arriba
+
+    
+    def corregir_angulo(self, grados):
+        if grados == 0:
+            self.activo = self.volumen
+            return
+        n, f, c = self.volumen.shape
+        M = cv2.getRotationMatrix2D((c / 2, f / 2), grados, 1)
+        fondo = float(self.volumen.min())
+        self.activo = np.stack([cv2.warpAffine(s, M, (c, f), borderValue=fondo) for s in self.volumen])
+
+    def ecualizar(self, plano, i):
+        antes = self.obtener_corte(plano, i)    
+        return antes, cv2.equalizeHist(antes)
+
+    def binarizar(self, plano, i, umbral, kernel, tipo):
+        img = self.obtener_corte(plano, i)
+        _, binaria = cv2.threshold(img, umbral, 255, TIPOS[tipo])
+        tam = max(1, int(kernel))                 
+        kernel = np.ones((tam, tam), np.uint8)
+        return cv2.morphologyEx(binaria, cv2.MORPH_OPEN, kernel)
+
+    # info
+    def datos(self):  # Para el QTableWidget
+        n, f, c = self.matriz.shape
+        a, l, g = self.voxel
+        return [("Paciente", self.paciente), ("Modalidad", self.modalidad),
+                ("Filas", f), ("Columnas", c), ("Cortes", n),
+                ("Voxel alto (mm)", a), ("Voxel ancho (mm)", l), ("Voxel largo (mm)", g),
+                ("Tamaño escalado x2", self.volumen.shape),
+                ("Voxel escalado alto/ancho (mm)", f"{self.voxel_esc[0]:.3f} / {self.voxel_esc[1]:.3f}")]
+
+    def registro(self): 
+        n, f, c = self.matriz.shape
+        return {"paciente": self.paciente, "modalidad": self.modalidad, "filas": f, "columnas": c,
+                "voxel_alto": self.voxel[0], "voxel_ancho": self.voxel[1],
+                "voxel_largo": self.voxel[2], "dimensiones": self.matriz.shape,
+                "ruta": self.ruta}

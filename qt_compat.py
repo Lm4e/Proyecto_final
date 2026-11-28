@@ -13,7 +13,7 @@ try:
     from PyQt6.QtGui import QPainter, QPixmap
     from PyQt6.QtWidgets import (
         QApplication, QComboBox, QDialog, QFormLayout, QHBoxLayout,
-        QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget,
+        QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget, QFileDialog, QTableWidgetItem
     )
     from PyQt6.uic import loadUi as _loadUi
 
@@ -23,7 +23,7 @@ except ImportError:
     from PyQt5.QtGui import QPainter, QPixmap
     from PyQt5.QtWidgets import (
         QApplication, QComboBox, QDialog, QFormLayout, QHBoxLayout,
-        QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget,
+        QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget, QFileDialog, QTableWidgetItem
     )
     from PyQt5.uic import loadUi as _loadUi
 
@@ -44,5 +44,5 @@ def loadUi(ruta_ui, widget):
 __all__ = [
     "QApplication", "QComboBox", "QDialog", "QFormLayout", "QHBoxLayout", "QLineEdit",
     "QMessageBox", "QPainter", "QPixmap", "QPushButton", "QVBoxLayout", "QWidget",
-    "ECHO_PASSWORD", "QT_VERSION", "loadUi",
+    "ECHO_PASSWORD", "QT_VERSION", "loadUi","QFileDialog","QTableWidgetItem"
 ]

@@ -10,7 +10,7 @@ from Vista import (
     VentanaRegistro,
     VentanaImagenes,
 )
-from Controlador import Coordinador
+from Controlador import Coordinador, ControladorImagenes
 
 
 def main():
@@ -32,7 +32,7 @@ def main():
     v_menu_img.asignarControlador(coordinador)
     v_menu_sen.asignarControlador(coordinador)
     v_registro.asignarControlador(coordinador)
-    v_imagenes.asignarControlador(coordinador)
+    v_imagenes.asignarControlador(ControladorImagenes(modelo))
 
     coordinador.iniciar()
     sys.exit(app.exec())
