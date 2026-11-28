@@ -119,10 +119,11 @@ font: 75 12pt &quot;Sitka Subheading&quot;;</string>
    <item>
     <widget class="QTabWidget" name="tabWidget">
      <property name="styleSheet">
-      <string notr="true">background-color: rgb(240, 255, 248);</string>
+      <string notr="true">background-color: rgb(240, 255, 248);
+QTabBar::tab:selected { background-color:rgb(136, 199, 217); color: white; }</string>
      </property>
      <property name="currentIndex">
-      <number>0</number>
+      <number>1</number>
      </property>
      <widget class="QWidget" name="tab">
       <attribute name="title">
@@ -525,7 +526,7 @@ background-color: rgb(201, 213, 232);</string>
        </item>
        <item row="0" column="1">
         <layout class="QGridLayout" name="gridLayout_4">
-         <item row="1" column="0">
+         <item row="0" column="0">
           <widget class="QWidget" name="campo_ecu" native="true">
            <property name="minimumSize">
             <size>
@@ -541,22 +542,6 @@ background-color: rgb(201, 213, 232);</string>
              <layout class="QVBoxLayout" name="layout_ecu"/>
             </item>
            </layout>
-          </widget>
-         </item>
-         <item row="0" column="0" alignment="Qt::AlignHCenter">
-          <widget class="QLabel" name="label_6">
-           <property name="minimumSize">
-            <size>
-             <width>125</width>
-             <height>13</height>
-            </size>
-           </property>
-           <property name="styleSheet">
-            <string notr="true">font: 75 12pt &quot;Sitka Subheading&quot;;</string>
-           </property>
-           <property name="text">
-            <string>Corte ecualizado</string>
-           </property>
           </widget>
          </item>
         </layout>
