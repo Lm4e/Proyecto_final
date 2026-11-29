@@ -633,20 +633,55 @@ class LienzoSenales(FigureCanvas):
         #limpiamos los graficos
         self.axes_canales.clear()
         self.axes_resultado.clear()
-        #grafico 1: los 4 canales seleccionados
+        canales = info["canales"]
+        tiempo = info["tiempo"]
+        #grafico 1: los 4 canales, cada uno desplazado hacia arriba para que no se encimen
+        separacion = 2 * abs(info["senales"]).max()
+        posiciones = []
         for i in range(4):
-            self.axes_canales.plot(info["tiempo"], info["senales"][i],
-                                   label="Canal " + str(info["canales"][i]))
+            desplazamiento = i * separacion
+            posiciones.append(desplazamiento)
+            self.axes_canales.plot(tiempo, info["senales"][i] + desplazamiento,
+                                   label="Canal " + str(canales[i]))
+        self.axes_canales.set_yticks(posiciones)
+        self.axes_canales.set_yticklabels(["Canal " + str(c) for c in canales])
+        self.axes_canales.set_xlabel("Tiempo (s)")
         self.axes_canales.set_ylabel("Amplitud (µV)")
-        self.axes_canales.set_title("Canales seleccionados")
-        self.axes_canales.legend(loc="upper right", fontsize=7)
+        nombres = ", ".join(str(c) for c in canales)
+        self.axes_canales.set_title("Canales " + nombres + " (llave '" + info["llave"] + "')", fontsize=9)
+        self.axes_canales.legend(loc="best", fontsize=7)
         #grafico 2: el resultado de la operacion
-        self.axes_resultado.plot(info["tiempo"], info["resultado"], color="#1565C0")
+        self.axes_resultado.plot(tiempo, info["resultado"], color="#1565C0",
+                                 label=info["operacion"].capitalize() + " (" + info["unidad"] + ")")
         self.axes_resultado.set_xlabel("Tiempo (s)")
-        self.axes_resultado.set_ylabel("Resultado (" + info["unidad"] + ")")
-        self.axes_resultado.set_title("Resultado: " + info["operacion"])
+        self.axes_resultado.set_ylabel("Amplitud (" + info["unidad"] + ")")
+        self.axes_resultado.set_title("Resultado de la " + info["operacion"] + " ("
+                                      + str(round(tiempo[0], 2)) + " s a "
+                                      + str(round(tiempo[-1], 2)) + " s)", fontsize=9)
+        self.axes_resultado.legend(loc="best", fontsize=7)
         self.fig.tight_layout()
         #ordenamos que dibuje
+        self.draw()
+
+
+# lienzo con los dos boxplot en el mismo eje
+class LienzoBoxplot(FigureCanvas):
+    def __init__(self, parent=None, width=6, height=3, dpi=100):
+        self.fig = Figure(figsize=(width, height), dpi=dpi)
+        self.axes = self.fig.add_subplot(111)
+        FigureCanvas.__init__(self, self.fig)
+
+    def graficar(self, info):
+        self.axes.clear()
+        #dos boxplot en el mismo eje: el del promedio y el de la desviacion estandar
+        self.axes.boxplot([info["promedio"], info["desviacion"]])
+        self.axes.set_xticks([1, 2])
+        self.axes.set_xticklabels(["Promedio (µV)", "Desviación estándar (µV)"])
+        self.axes.set_ylabel("Amplitud (µV)")
+        self.axes.set_title("Promedio y desviación estándar a lo largo de los ejes "
+                            + str(info["ejes"][0]) + " y " + str(info["ejes"][1])
+                            + "\nllave '" + info["llave"] + "', " + str(len(info["promedio"])) + " valores", fontsize=9)
+        self.fig.tight_layout()
         self.draw()
 
 
@@ -679,10 +714,23 @@ class VentanaSenalesMat(QWidget):
         self.btn_pasar_2d.clicked.connect(self.pasar_2d)
         self.btn_graficar.clicked.connect(self.graficar)
 
+        #se añade el lienzo de los boxplot dentro de su contenedor
+        self.layout_boxplot = QVBoxLayout()
+        self.frm_boxplot.setLayout(self.layout_boxplot)
+        self.sc_box = LienzoBoxplot(self.frm_boxplot, width=6, height=3, dpi=100)
+        self.layout_boxplot.addWidget(self.sc_box)
+
+        #combos de los ejes de la matriz 3D (0, 1 o 2)
+        self.cmb_eje_1.addItems(["Eje 0", "Eje 1", "Eje 2"])
+        self.cmb_eje_2.addItems(["Eje 0", "Eje 1", "Eje 2"])
+        self.cmb_eje_2.setCurrentIndex(1)
+        self.btn_estadisticas.clicked.connect(self.estadisticas)
+
         #hasta cargar un archivo y pasar a 2D los controles quedan bloqueados
         self.cmb_llaves.setEnabled(False)
         self.btn_pasar_2d.setEnabled(False)
         self.habilitar_operacion(False)
+        self.habilitar_estadisticas(False)
 
     #habilita o inhabilita los controles de operacion
     def habilitar_operacion(self, estado):
@@ -690,6 +738,11 @@ class VentanaSenalesMat(QWidget):
                        self.spn_canal_1, self.spn_canal_2, self.spn_canal_3,
                        self.spn_canal_4, self.spn_inicio, self.spn_fin,
                        self.btn_graficar):
+            widget.setEnabled(estado)
+
+    #habilita o inhabilita los controles de promedio y desviacion
+    def habilitar_estadisticas(self, estado):
+        for widget in (self.cmb_eje_1, self.cmb_eje_2, self.btn_estadisticas):
             widget.setEnabled(estado)
 
     #recibe el controlador desde el main
@@ -727,6 +780,7 @@ class VentanaSenalesMat(QWidget):
         #3 se bloquea lo demas hasta escoger una llave valida
         self.btn_pasar_2d.setEnabled(False)
         self.habilitar_operacion(False)
+        self.habilitar_estadisticas(False)
         self.lbl_forma.setText("Forma")
         self.lbl_forma.adjustSize()
         self.mostrar_estado(mensaje + ". Seleccione una llave")
@@ -736,6 +790,7 @@ class VentanaSenalesMat(QWidget):
         ok, mensaje, forma = self.__coordinador.seleccionar_llave(llave)
         #siempre se bloquea la operacion hasta volver a pasar a 2D
         self.habilitar_operacion(False)
+        self.habilitar_estadisticas(ok)
         if not ok:
             #mensaje exacto: "No es un arreglo, vuelva a intentarlo"
             self.mostrar_mensaje(mensaje, error=True)
@@ -792,3 +847,18 @@ class VentanaSenalesMat(QWidget):
         #4 se grafica
         self.sc.graficar(resultado)
         self.mostrar_estado("Grafica: " + operacion)
+
+    def estadisticas(self):
+        #1 se recuperan los dos ejes elegidos (el indice del combo es el numero del eje)
+        eje_1 = self.cmb_eje_1.currentIndex()
+        eje_2 = self.cmb_eje_2.currentIndex()
+        #2 el controlador devuelve los resultados calculados sobre la matriz original
+        ok, resultado = self.__coordinador.estadisticas(eje_1, eje_2)
+        if not ok:
+            self.mostrar_mensaje(resultado, error=True)
+            return
+        #3 se muestra la forma del vector resultante y se grafican los dos boxplot
+        self.lbl_forma_estadistica.setText("Forma del vector resultante: " + str(resultado["forma"]))
+        self.lbl_forma_estadistica.adjustSize()
+        self.sc_box.graficar(resultado)
+        self.mostrar_estado("Promedio y desviación sobre los ejes " + str(eje_1) + " y " + str(eje_2))
