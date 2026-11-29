@@ -18,12 +18,12 @@
     <rect>
      <x>60</x>
      <y>130</y>
-     <width>181</width>
+     <width>201</width>
      <height>31</height>
     </rect>
    </property>
    <property name="text">
-    <string>abre modulo de señales csv</string>
+    <string>ABRIR MODULO SEÑALES.CSV</string>
    </property>
   </widget>
   <widget class="QPushButton" name="btn_mat">
@@ -31,22 +31,25 @@
     <rect>
      <x>60</x>
      <y>190</y>
-     <width>191</width>
-     <height>21</height>
+     <width>201</width>
+     <height>31</height>
     </rect>
    </property>
    <property name="text">
-    <string>abre el módulo de señales .mat</string>
+    <string>ABRIR MODULO SEÑALES.MAT</string>
    </property>
   </widget>
   <widget class="QLabel" name="lbl_usuario">
    <property name="geometry">
     <rect>
-     <x>30</x>
-     <y>20</y>
+     <x>70</x>
+     <y>30</y>
      <width>171</width>
      <height>61</height>
     </rect>
+   </property>
+   <property name="styleSheet">
+    <string notr="true">color: rgb(255, 255, 255);</string>
    </property>
    <property name="text">
     <string>muestra informacion de usuario</string>
@@ -65,7 +68,33 @@
     <string/>
    </property>
   </widget>
+  <widget class="QLabel" name="fondo_menu_senales">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>731</width>
+     <height>461</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string/>
+   </property>
+   <property name="pixmap">
+    <pixmap resource="imagenes_menu_señales.qrc">:/imagen_fondo/fondo_menu_senales.png</pixmap>
+   </property>
+   <property name="scaledContents">
+    <bool>true</bool>
+   </property>
+  </widget>
+  <zorder>fondo_menu_senales</zorder>
+  <zorder>btn_csv</zorder>
+  <zorder>btn_mat</zorder>
+  <zorder>lbl_usuario</zorder>
+  <zorder>label</zorder>
  </widget>
- <resources/>
+ <resources>
+  <include location="imagenes_menu_señales.qrc"/>
+ </resources>
  <connections/>
 </ui>

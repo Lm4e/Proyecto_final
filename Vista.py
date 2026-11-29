@@ -577,3 +577,31 @@ class VentanaSenalesCSV(QWidget):
 
     def __al_volver(self):
         self._controlador.volver()
+
+class VentanaMenuSenales(QWidget):
+    def __init__(self):
+        super().__init__()
+        loadUi(os.path.join(CARPETA_UI, "menu_senales.ui"), self)
+        poner_imagen(self.fondo_menu_senales, "fondo_menu_senales.png")  # fondo
+        self._controlador = None
+        if hasattr(self, "btn_csv"):
+            self.btn_csv.clicked.connect(self.abrir_csv)
+        if hasattr(self, "btn_mat"):
+            self.btn_mat.clicked.connect(self.abrir_mat)
+
+    def asignarControlador(self, c):
+        self._controlador = c
+
+    def poner_datos_usuario(self, info):
+        if hasattr(self, "lbl_usuario"):
+            self.lbl_usuario.setText(
+                f"ID: {info['id']} | {info['nombre']} | Rol: {info['rol']} | {info['fecha']} {info['hora']}"
+            )
+
+    def abrir_csv(self):
+        if self._controlador is not None:
+            self._controlador.abrir_ventana_csv()
+
+    def abrir_mat(self):
+        if self._controlador is not None:
+            self._controlador.abrir_ventana_mat()
