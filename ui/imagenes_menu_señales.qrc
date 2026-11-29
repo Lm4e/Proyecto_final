@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="imagen_fondo">
+    <file>fondo_menu_senales.png</file>
+  </qresource>
+</RCC>
