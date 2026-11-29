@@ -266,7 +266,7 @@ class MyGraphCanvas(FigureCanvas):
 
     def mostrar(self, img, ext):
         self.axes.clear()
-        self.axes.imshow(img, cmap="gray", vmin=0, vmax=255, extent=ext, aspect="equal")
+        self.axes.imshow(img, cmap="gray", vmin=0, vmax=255, extent=ext, aspect="equal", interpolation="bicubic")
         self.axes.set_xlabel("mm")
         self.axes.set_ylabel("mm")
         self.draw()                       # vuelve a dibujar sobre el mismo espacio
@@ -355,10 +355,36 @@ class VentanaImagenes(QWidget):
             self.tabla_info.setItem(r, 1, QTableWidgetItem(str(valor)))
         self.tabla_info.resizeColumnsToContents()
         self.tabla_info.horizontalHeader().setStretchLastSection(True)
+        self._reiniciar()    
+
+    def _reiniciar(self):
+    
         self._habilitar(True)
-        self.dial_angulo.setValue(0)
-        self.cambiar_plano(True)
-        self.binarizar()                      
+        hay_3d = self._c.num_cortes("transversal") > 1
+        self.rb_coronal.setEnabled(hay_3d)    # un JPG/PNG tiene un solo corte: solo el plano transversal
+        self.rb_sagital.setEnabled(hay_3d)
+
+        # visor: plano transversal, corte del medio, sin rotación
+        self.rb_transversal.setChecked(True)
+        self.cambiar_plano(True)              
+        self.dial_angulo.setValue(0)         
+
+        # ecualización
+        self.combo_ecu_plano.setCurrentIndex(0)
+        self.spinBox_corte.setValue(1)
+        self.fig_ecu.clear()
+        ax = self.fig_ecu.add_subplot(111)
+        ax.text(0.5, 0.5, "Elija el plano y el corte, y presione Ecualizar", ha="center")
+        ax.axis("off")
+        self.canvas_ecu.draw()
+
+        # binarización
+        self.combo_bin_plano.setCurrentIndex(0)
+        self.combo_bina_tipo.setCurrentIndex(0)
+        self.spin_bin_corte.setValue(1)
+        self.dial_umbral.setValue(128)        # los mismos valores iniciales del diseño
+        self.dial_kernel.setValue(3)
+        self.binarizar()                
 
     # planos
     def plano_actual(self):
@@ -378,6 +404,8 @@ class VentanaImagenes(QWidget):
         if not self._c.hay_volumen():
             return
         i = self.scroll_corte.value()
+        if i >= self._c.num_cortes(self.plano_actual()):
+            return           
         img, ext = self._c.corte(self.plano_actual(), i)
         self.lienzo_visor.mostrar(img, ext)
         self.label_corte.setText(f"Corte {i + 1} de {self.scroll_corte.maximum() + 1}")
