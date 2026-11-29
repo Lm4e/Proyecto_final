@@ -701,7 +701,7 @@ class VentanaSenalesMat(QWidget):
         self.frm_grafico.setLayout(self.layout_grafico)
         self.sc = LienzoSenales(self.frm_grafico, width=6, height=4, dpi=100)
         self.layout_grafico.addWidget(self.sc)
-
+       
         #los checkbox de operacion son mutuamente excluyentes
         self.chk_suma.setAutoExclusive(True)
         self.chk_resta.setAutoExclusive(True)
@@ -732,6 +732,9 @@ class VentanaSenalesMat(QWidget):
         self.habilitar_operacion(False)
         self.habilitar_estadisticas(False)
 
+        self.btn_graficar.clicked.connect(self.graficar)
+        self.btn_volver.clicked.connect(self.volver)
+
     #habilita o inhabilita los controles de operacion
     def habilitar_operacion(self, estado):
         for widget in (self.chk_suma, self.chk_resta, self.chk_mult,
@@ -748,6 +751,10 @@ class VentanaSenalesMat(QWidget):
     #recibe el controlador desde el main
     def asignarControlador(self, c):
         self.__coordinador = c
+
+    #el controlador oculta esta ventana y muestra el menu de senales
+    def volver(self):
+        self.__coordinador.volver()
 
     #muestra un mensaje emergente
     def mostrar_mensaje(self, texto, error=False):
@@ -862,3 +869,5 @@ class VentanaSenalesMat(QWidget):
         self.lbl_forma_estadistica.adjustSize()
         self.sc_box.graficar(resultado)
         self.mostrar_estado("Promedio y desviación sobre los ejes " + str(eje_1) + " y " + str(eje_2))
+
+    

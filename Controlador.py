@@ -180,9 +180,16 @@ class ControladorCSV:
 class CoordinadorMat(object):
     #como el coordinador enlaza el modelo con la vista debe
     #tener acceso a objetos de ambas clases
-    def __init__(self, vista, archivo):
+    def __init__(self, vista, archivo,menu=None):
         self.__mi_vista = vista
         self.__mi_archivo = archivo
+        self.__menu = menu
+
+    #oculta la ventana .mat y vuelve al menu de senales
+    def volver(self):
+        self.__mi_vista.hide()
+        if self.__menu is not None:
+            self.__menu.show()
 
     #la vista pasa la ruta y recibe (exito, mensaje, llaves)
     def cargar_mat(self, ruta):
