@@ -87,11 +87,25 @@
     <bool>true</bool>
    </property>
   </widget>
+  <widget class="QPushButton" name="btn_volver">
+   <property name="geometry">
+    <rect>
+     <x>60</x>
+     <y>250</y>
+     <width>201</width>
+     <height>31</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>VOLVER</string>
+   </property>
+  </widget>
   <zorder>fondo_menu_senales</zorder>
   <zorder>btn_csv</zorder>
   <zorder>btn_mat</zorder>
   <zorder>lbl_usuario</zorder>
   <zorder>label</zorder>
+  <zorder>btn_volver</zorder>
  </widget>
  <resources>
   <include location="imagenes_menu_señales.qrc"/>

@@ -63,9 +63,23 @@ font: 9pt &quot;Segoe Fluent Icons&quot;;</string>
     <bool>true</bool>
    </property>
   </widget>
+  <widget class="QPushButton" name="btn_volver">
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>300</y>
+     <width>381</width>
+     <height>41</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>VOLVER</string>
+   </property>
+  </widget>
   <zorder>fondo_menu_imagenes</zorder>
   <zorder>lbl_usuario</zorder>
   <zorder>btn_imagenes</zorder>
+  <zorder>btn_volver</zorder>
  </widget>
  <resources>
   <include location="recursos.qrc"/>

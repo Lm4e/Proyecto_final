@@ -224,6 +224,8 @@ class VentanaMenuImagenes(QWidget):
         self._controlador = None
         if hasattr(self, "btn_imagenes"):
             self.btn_imagenes.clicked.connect(self.abrir_imagenes)
+        if hasattr(self, "btn_volver"):
+            self.btn_volver.clicked.connect(self.volver)
 
     def asignarControlador(self, c):
         self._controlador = c
@@ -237,6 +239,10 @@ class VentanaMenuImagenes(QWidget):
     def abrir_imagenes(self):
         if self._controlador is not None:
             self._controlador.abrir_ventana_imagenes()
+
+    def volver(self):
+        if self._controlador is not None:
+            self._controlador.volver_bienvenida()
 
 class VentanaImagenes(QWidget):
     def __init__(self):
@@ -588,6 +594,8 @@ class VentanaMenuSenales(QWidget):
             self.btn_csv.clicked.connect(self.abrir_csv)
         if hasattr(self, "btn_mat"):
             self.btn_mat.clicked.connect(self.abrir_mat)
+        if hasattr(self, "btn_volver"):
+            self.btn_volver.clicked.connect(self.volver)
 
     def asignarControlador(self, c):
         self._controlador = c
@@ -605,3 +613,7 @@ class VentanaMenuSenales(QWidget):
     def abrir_mat(self):
         if self._controlador is not None:
             self._controlador.abrir_ventana_mat()
+            
+    def volver(self):
+        if self._controlador is not None:
+            self._controlador.volver_bienvenida()

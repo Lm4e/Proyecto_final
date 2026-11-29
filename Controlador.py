@@ -22,6 +22,14 @@ class Coordinador:
         self._v_login.limpiar()
         self._v_login.show()
 
+    def volver_bienvenida(self):
+        self._v_menu_img.hide()
+        self._v_menu_sen.hide()
+        for ventana in (self.ventana_imagenes, self.ventana_csv, self.ventana_mat):
+            if ventana is not None:
+                ventana.hide()
+        self._v_bienvenida.show()
+
     def login(self, usuario, password):
         datos = self._modelo.validar_usuario(usuario, password)
         if datos is None:
