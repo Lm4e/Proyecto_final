@@ -1,5 +1,6 @@
 from Modelo import VolumenImagen
 from Modelo import Abrir_csv
+from Modelo import ArchivoMat
 
 class Coordinador:
     def __init__(self, modelo, v_bienvenida, v_login, v_menu_img, v_menu_sen, v_registro):
@@ -173,3 +174,32 @@ class ControladorCSV:
             self.__vista.mensaje("Primero cargue un archivo CSV.", error=True)
             return False
         return True
+
+
+# Módulo mat
+class CoordinadorMat(object):
+    #como el coordinador enlaza el modelo con la vista debe
+    #tener acceso a objetos de ambas clases
+    def __init__(self, vista, archivo):
+        self.__mi_vista = vista
+        self.__mi_archivo = archivo
+
+    #la vista pasa la ruta y recibe (exito, mensaje, llaves)
+    def cargar_mat(self, ruta):
+        ok, mensaje = self.__mi_archivo.cargar(ruta)
+        return ok, mensaje, self.__mi_archivo.verLlaves()
+
+    #la vista pasa la llave y recibe (exito, mensaje, forma)
+    def seleccionar_llave(self, llave):
+        ok, mensaje = self.__mi_archivo.seleccionar_llave(llave)
+        return ok, mensaje, self.__mi_archivo.verForma()
+
+    #devuelve (exito, mensaje, forma2D, canales, puntos)
+    def pasar_2d(self):
+        ok, mensaje = self.__mi_archivo.reshape_2d()
+        return (ok, mensaje, self.__mi_archivo.verForma2D(),
+                self.__mi_archivo.verCanales(), self.__mi_archivo.verPuntos())
+
+    #devuelve (exito, mensaje o diccionario con los datos a graficar)
+    def operar(self, operacion, canales, inicio, fin):
+        return self.__mi_archivo.operar_canales(operacion, canales, inicio, fin)

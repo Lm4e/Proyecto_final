@@ -2,6 +2,7 @@
 import sys
 from qt_compat import QApplication
 from Modelo import BaseDatos
+from Modelo import ArchivoMat
 from Vista import (
     VentanaBienvenida,
     VentanaLogin,
@@ -9,9 +10,10 @@ from Vista import (
     VentanaMenuSenales,
     VentanaRegistro,
     VentanaImagenes,
-    VentanaSenalesCSV
+    VentanaSenalesCSV,
+    VentanaSenalesMat
 )
-from Controlador import Coordinador, ControladorImagenes, ControladorCSV
+from Controlador import Coordinador, ControladorImagenes, ControladorCSV, CoordinadorMat
 
 
 def main():
@@ -37,6 +39,10 @@ def main():
     v_csv = VentanaSenalesCSV()
     ControladorCSV(v_csv, v_menu_sen)
     coordinador.ventana_csv = v_csv
+    v_mat = VentanaSenalesMat()
+    coord_mat = CoordinadorMat(v_mat, ArchivoMat())
+    v_mat.asignarControlador(coord_mat)
+    coordinador.ventana_mat = v_mat
 
     coordinador.iniciar()
     sys.exit(app.exec())

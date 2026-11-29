@@ -617,3 +617,178 @@ class VentanaMenuSenales(QWidget):
     def volver(self):
         if self._controlador is not None:
             self._controlador.volver_bienvenida()
+
+
+# Módulo MAT
+class LienzoSenales(FigureCanvas):
+    def __init__(self, parent=None, width=6, height=4, dpi=100):
+        #se crea un objeto figura con dos graficos (arriba y abajo)
+        self.fig = Figure(figsize=(width, height), dpi=dpi)
+        self.axes_canales = self.fig.add_subplot(211)
+        self.axes_resultado = self.fig.add_subplot(212)
+        #se inicializa la clase FigureCanvas con el objeto fig
+        FigureCanvas.__init__(self, self.fig)
+
+    def graficar(self, info):
+        #limpiamos los graficos
+        self.axes_canales.clear()
+        self.axes_resultado.clear()
+        #grafico 1: los 4 canales seleccionados
+        for i in range(4):
+            self.axes_canales.plot(info["tiempo"], info["senales"][i],
+                                   label="Canal " + str(info["canales"][i]))
+        self.axes_canales.set_ylabel("Amplitud (µV)")
+        self.axes_canales.set_title("Canales seleccionados")
+        self.axes_canales.legend(loc="upper right", fontsize=7)
+        #grafico 2: el resultado de la operacion
+        self.axes_resultado.plot(info["tiempo"], info["resultado"], color="#1565C0")
+        self.axes_resultado.set_xlabel("Tiempo (s)")
+        self.axes_resultado.set_ylabel("Resultado (" + info["unidad"] + ")")
+        self.axes_resultado.set_title("Resultado: " + info["operacion"])
+        self.fig.tight_layout()
+        #ordenamos que dibuje
+        self.draw()
+
+
+# ventana del modulo de senales .mat
+class VentanaSenalesMat(QWidget):
+    def __init__(self, ppal=None):
+        #llamamos al constructor de la clase padre
+        super(VentanaSenalesMat, self).__init__(ppal)
+        #se carga el diseno hecho en Designer
+        loadUi(os.path.join(CARPETA_UI, "senales_mat.ui"), self)
+        self.setup()
+
+    #codigo de configuracion de la interfaz
+    def setup(self):
+        #se añade el lienzo dentro del contenedor del grafico (clase 21)
+        self.layout_grafico = QVBoxLayout()
+        self.frm_grafico.setLayout(self.layout_grafico)
+        self.sc = LienzoSenales(self.frm_grafico, width=6, height=4, dpi=100)
+        self.layout_grafico.addWidget(self.sc)
+
+        #los checkbox de operacion son mutuamente excluyentes
+        self.chk_suma.setAutoExclusive(True)
+        self.chk_resta.setAutoExclusive(True)
+        self.chk_mult.setAutoExclusive(True)
+
+        #senales y slots
+        self.btn_cargar_mat.clicked.connect(self.cargar_mat)
+        #activated solo se emite cuando el usuario escoge una llave
+        self.cmb_llaves.activated.connect(self.seleccionar_llave)
+        self.btn_pasar_2d.clicked.connect(self.pasar_2d)
+        self.btn_graficar.clicked.connect(self.graficar)
+
+        #hasta cargar un archivo y pasar a 2D los controles quedan bloqueados
+        self.cmb_llaves.setEnabled(False)
+        self.btn_pasar_2d.setEnabled(False)
+        self.habilitar_operacion(False)
+
+    #habilita o inhabilita los controles de operacion
+    def habilitar_operacion(self, estado):
+        for widget in (self.chk_suma, self.chk_resta, self.chk_mult,
+                       self.spn_canal_1, self.spn_canal_2, self.spn_canal_3,
+                       self.spn_canal_4, self.spn_inicio, self.spn_fin,
+                       self.btn_graficar):
+            widget.setEnabled(estado)
+
+    #recibe el controlador desde el main
+    def asignarControlador(self, c):
+        self.__coordinador = c
+
+    #muestra un mensaje emergente
+    def mostrar_mensaje(self, texto, error=False):
+        if error:
+            QMessageBox.warning(self, "Aviso", texto)
+        else:
+            QMessageBox.information(self, "Información", texto)
+
+    #muestra un texto en la etiqueta de estado
+    def mostrar_estado(self, texto):
+        self.lbl_mensaje.setText(texto)
+        self.lbl_mensaje.adjustSize()
+
+    def cargar_mat(self):
+        #se abre el cuadro de dialogo para cargar
+        archivo_cargado, _ = QFileDialog.getOpenFileName(
+            self, "Abrir señal", "", "Archivos mat (*.mat);;Todos los archivos (*)")
+        if archivo_cargado == '':
+            return
+        #1 se pasa la ruta al controlador
+        ok, mensaje, llaves = self.__coordinador.cargar_mat(archivo_cargado)
+        if not ok:
+            self.mostrar_mensaje(mensaje, error=True)
+            return
+        #2 se listan las llaves en el combo sin dejar ninguna seleccionada
+        self.cmb_llaves.clear()
+        self.cmb_llaves.addItems(llaves)
+        self.cmb_llaves.setCurrentIndex(-1)
+        self.cmb_llaves.setEnabled(True)
+        #3 se bloquea lo demas hasta escoger una llave valida
+        self.btn_pasar_2d.setEnabled(False)
+        self.habilitar_operacion(False)
+        self.lbl_forma.setText("Forma")
+        self.lbl_forma.adjustSize()
+        self.mostrar_estado(mensaje + ". Seleccione una llave")
+
+    def seleccionar_llave(self):
+        llave = self.cmb_llaves.currentText()
+        ok, mensaje, forma = self.__coordinador.seleccionar_llave(llave)
+        #siempre se bloquea la operacion hasta volver a pasar a 2D
+        self.habilitar_operacion(False)
+        if not ok:
+            #mensaje exacto: "No es un arreglo, vuelva a intentarlo"
+            self.mostrar_mensaje(mensaje, error=True)
+            self.btn_pasar_2d.setEnabled(False)
+            self.lbl_forma.setText("Forma")
+            self.lbl_forma.adjustSize()
+            self.mostrar_estado("Seleccione otra llave")
+            return
+        self.lbl_forma.setText("Forma: " + str(forma))
+        self.lbl_forma.adjustSize()
+        self.btn_pasar_2d.setEnabled(True)
+        self.mostrar_estado(mensaje)
+
+    def pasar_2d(self):
+        ok, mensaje, forma, canales, puntos = self.__coordinador.pasar_2d()
+        if not ok:
+            self.mostrar_mensaje(mensaje, error=True)
+            return
+        self.lbl_forma.setText("Forma 2D: " + str(forma))
+        self.lbl_forma.adjustSize()
+        #se configuran los limites de los spin box segun la senal
+        for spn in (self.spn_canal_1, self.spn_canal_2,
+                    self.spn_canal_3, self.spn_canal_4):
+            spn.setMinimum(0)
+            spn.setMaximum(canales - 1)
+        self.spn_inicio.setMinimum(0)
+        self.spn_inicio.setMaximum(puntos - 1)
+        self.spn_fin.setMinimum(1)
+        self.spn_fin.setMaximum(puntos)
+        self.spn_inicio.setValue(0)
+        self.spn_fin.setValue(min(puntos, 1000))
+        self.habilitar_operacion(True)
+        self.mostrar_estado(mensaje)
+
+    def graficar(self):
+        #1 se recupera la operacion escogida
+        operacion = None
+        if self.chk_suma.isChecked():
+            operacion = "suma"
+        elif self.chk_resta.isChecked():
+            operacion = "resta"
+        elif self.chk_mult.isChecked():
+            operacion = "multiplicacion"
+        #2 se recuperan los canales y el rango
+        canales = [self.spn_canal_1.value(), self.spn_canal_2.value(),
+                   self.spn_canal_3.value(), self.spn_canal_4.value()]
+        inicio = self.spn_inicio.value()
+        fin = self.spn_fin.value()
+        #3 se envia la informacion al controlador (el modelo valida)
+        ok, resultado = self.__coordinador.operar(operacion, canales, inicio, fin)
+        if not ok:
+            self.mostrar_mensaje(resultado, error=True)
+            return
+        #4 se grafica
+        self.sc.graficar(resultado)
+        self.mostrar_estado("Grafica: " + operacion)

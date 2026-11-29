@@ -6,6 +6,7 @@ import numpy as np
 import pydicom
 import nibabel as nib
 import pandas as pd
+import scipy.io as sio
 
 class BaseDatos:
     def __init__(self, nombre_bd="proyecto_bio.db"):
@@ -355,3 +356,124 @@ class Abrir_csv:
     def __str__(self):
         filas, columnas = self.ver_forma()
         return f"Archivo CSV: {self.__nombre} ({filas} filas x {columnas} columnas)"
+
+
+# Módulo de MAT
+#frecuencia de muestreo de las senales
+FS = 250
+MENSAJE_NO_ARREGLO = "No es un arreglo, vuelva a intentarlo"
+OPERACIONES = {"suma": "µV", "resta": "µV", "multiplicacion": "µV^4"}
+
+class ArchivoMat:
+    def __init__(self):
+        self.__datos = {}        #diccionario que devuelve loadmat
+        self.__llave = ''        #llave seleccionada
+        self.__senal = None      #arreglo original de la llave
+        self.__senal_2d = None   #arreglo despues del reshape
+
+    #carga el archivo y devuelve un mensaje para la vista
+    def cargar(self, ruta):
+        try:
+            self.__datos = sio.loadmat(ruta)
+        except Exception:
+            self.__datos = {}
+            return False, "No se pudo leer el archivo .mat"
+        #cada vez que se carga un archivo nuevo se reinicia lo anterior
+        self.__llave = ''
+        self.__senal = None
+        self.__senal_2d = None
+        return True, "Archivo cargado"
+
+    #devuelve las llaves sin las de matlab que empiezan con __
+    def verLlaves(self):
+        return [llave for llave in self.__datos if not llave.startswith('__')]
+
+    #verifica que la llave corresponda a un arreglo numerico
+    def es_arreglo(self, llave):
+        if llave not in self.__datos:
+            return False
+        valor = self.__datos[llave]
+        #debe ser ndarray, numerico (no texto, ni struct, ni celda) y no vacio
+        return (isinstance(valor, np.ndarray)
+                and np.issubdtype(valor.dtype, np.number)
+                and valor.ndim >= 1
+                and valor.size > 0)
+
+    #selecciona una llave: si no es arreglo devuelve el mensaje exacto
+    def seleccionar_llave(self, llave):
+        if not self.es_arreglo(llave):
+            self.__llave = ''
+            self.__senal = None
+            self.__senal_2d = None
+            return False, MENSAJE_NO_ARREGLO
+        self.__llave = llave
+        self.__senal = self.__datos[llave]
+        self.__senal_2d = None
+        return True, "Llave seleccionada: " + llave
+
+    def verForma(self):
+        if self.__senal is None:
+            return None
+        return self.__senal.shape
+
+    def verForma2D(self):
+        if self.__senal_2d is None:
+            return None
+        return self.__senal_2d.shape
+
+    #pasa la senal a 2D (canales x puntos) como en la clase 21
+    def reshape_2d(self):
+        if self.__senal is None:
+            return False, "Primero seleccione una llave valida"
+        datos = self.__senal.astype(np.float64)
+        if datos.ndim == 1:
+            #un solo canal: queda como una fila
+            self.__senal_2d = datos.reshape(1, datos.shape[0])
+        elif datos.ndim == 2:
+            #ya esta en 2D, no se cambia
+            self.__senal_2d = datos
+        else:
+            #3D (canales, puntos, ensayos): se pegan los ensayos uno tras otro
+            sensores = datos.shape[0]
+            self.__senal_2d = np.reshape(datos, (sensores, -1), order='F')
+        return True, "Senal en 2D con forma " + str(self.__senal_2d.shape)
+
+    #numero de canales y de puntos de la senal 2D (para configurar la vista)
+    def verCanales(self):
+        return 0 if self.__senal_2d is None else self.__senal_2d.shape[0]
+
+    def verPuntos(self):
+        return 0 if self.__senal_2d is None else self.__senal_2d.shape[1]
+
+    #opera los 4 canales en el rango [inicio, fin)
+    def operar_canales(self, operacion, canales, inicio, fin):
+        #1 validaciones
+        if self.__senal_2d is None:
+            return False, "Primero pase la senal a 2D"
+        if operacion not in OPERACIONES:
+            return False, "Seleccione una operacion (suma, resta o multiplicacion)"
+        if len(canales) != 4:
+            return False, "Debe seleccionar 4 canales"
+        num_canales = self.__senal_2d.shape[0]
+        for c in canales:
+            if c < 0 or c >= num_canales:
+                return False, "Los canales deben estar entre 0 y " + str(num_canales - 1)
+        puntos = self.__senal_2d.shape[1]
+        if inicio < 0 or fin > puntos or inicio >= fin:
+            return False, ("El rango debe cumplir 0 <= minimo < maximo <= "
+                           + str(puntos))
+        #2 se recorta el segmento (copia para no modificar el original)
+        senales = self.__senal_2d[canales, inicio:fin].copy()
+        #3 se aplica la operacion
+        if operacion == "suma":
+            resultado = senales[0] + senales[1] + senales[2] + senales[3]
+        elif operacion == "resta":
+            resultado = senales[0] - senales[1] - senales[2] - senales[3]
+        else:
+            resultado = senales[0] * senales[1] * senales[2] * senales[3]
+        #4 eje de tiempo en segundos
+        tiempo = np.arange(inicio, fin) / FS
+        info = {"tiempo": tiempo, "canales": canales, "senales": senales,
+                "resultado": resultado, "operacion": operacion,
+                "unidad": OPERACIONES[operacion]}
+        return True, info
