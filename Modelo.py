@@ -205,8 +205,9 @@ class VolumenImagen:
         except AttributeError:
             pass
         self.matriz = np.stack([x.pixel_array for x in lista])
-
-    def _posicion(d):  # ordena por posicion real
+        
+# ordena por posicion real
+    def _posicion(self, d):  
         try:
             o = np.array(d.ImageOrientationPatient, float)
             return float(np.dot(np.cross(o[:3], o[3:]), np.array(d.ImagePositionPatient, float)))
