@@ -475,5 +475,23 @@ class ArchivoMat:
         tiempo = np.arange(inicio, fin) / FS
         info = {"tiempo": tiempo, "canales": canales, "senales": senales,
                 "resultado": resultado, "operacion": operacion,
-                "unidad": OPERACIONES[operacion]}
+                "unidad": OPERACIONES[operacion], "llave": self.__llave}
+        return True, info
+
+    #promedio y desviacion estandar de la matriz 3D ORIGINAL a lo largo de dos ejes
+    def estadisticas(self, eje_1, eje_2):
+        #1 validaciones
+        if self.__senal is None:
+            return False, "Primero seleccione una llave valida"
+        if self.__senal.ndim != 3:
+            return False, ("Esta opcion necesita una matriz 3D y la llave elegida tiene "
+                           + str(self.__senal.ndim) + " dimension(es)")
+        if eje_1 == eje_2:
+            return False, "Elija dos ejes diferentes"
+        #2 se calcula sobre la matriz original (no se modifica)
+        ejes = (eje_1, eje_2)
+        promedio = np.mean(self.__senal, axis=ejes, dtype=np.float64)
+        desviacion = np.std(self.__senal, axis=ejes, dtype=np.float64)
+        info = {"promedio": promedio, "desviacion": desviacion,
+                "forma": promedio.shape, "ejes": ejes, "llave": self.__llave}
         return True, info

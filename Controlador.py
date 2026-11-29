@@ -203,3 +203,7 @@ class CoordinadorMat(object):
     #devuelve (exito, mensaje o diccionario con los datos a graficar)
     def operar(self, operacion, canales, inicio, fin):
         return self.__mi_archivo.operar_canales(operacion, canales, inicio, fin)
+
+    #devuelve (exito, mensaje o diccionario con promedio y desviacion)
+    def estadisticas(self, eje_1, eje_2):
+        return self.__mi_archivo.estadisticas(eje_1, eje_2)
