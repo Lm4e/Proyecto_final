@@ -124,6 +124,34 @@
        <item row="5" column="1">
         <widget class="QSpinBox" name="spn_fin"/>
        </item>
+       <item row="6" column="0">
+        <widget class="QLabel" name="lbl_eje_1">
+         <property name="text">
+          <string>Eje 1:</string>
+         </property>
+        </widget>
+       </item>
+       <item row="7" column="0">
+        <widget class="QLabel" name="lbl_eje_2">
+         <property name="text">
+          <string>Eje 2:</string>
+         </property>
+        </widget>
+       </item>
+       <item row="6" column="1">
+        <widget class="QComboBox" name="cmb_eje_1">
+         <property name="styleSheet">
+          <string notr="true">background-color: #1565C0; color: white</string>
+         </property>
+        </widget>
+       </item>
+       <item row="7" column="1">
+        <widget class="QComboBox" name="cmb_eje_2">
+         <property name="styleSheet">
+          <string notr="true">background-color: #1565C0; color: white</string>
+         </property>
+        </widget>
+       </item>
       </layout>
      </item>
      <item>
@@ -161,6 +189,16 @@
         </widget>
        </item>
       </layout>
+     </item>
+     <item>
+      <widget class="QPushButton" name="btn_estadisticas">
+       <property name="styleSheet">
+        <string notr="true">background-color: #1565C0; color: white</string>
+       </property>
+       <property name="text">
+        <string>Calcular promedio y desviación</string>
+       </property>
+      </widget>
      </item>
      <item>
       <widget class="QLabel" name="lbl_mensaje">
@@ -214,7 +252,34 @@
       </layout>
      </item>
      <item>
+      <widget class="QLabel" name="lbl_operaciones">
+       <property name="text">
+        <string>Gráfico de operación (suma / resta / multiplicación)</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QWidget" name="frm_grafico" native="true">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="styleSheet">
+        <string notr="true">background-color: white; border: 2px solid gray;</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="lbl_forma_estadistica">
+       <property name="text">
+        <string>Gráfico de promedio y desviación</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QWidget" name="frm_boxplot" native="true">
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
          <horstretch>0</horstretch>
