@@ -6,9 +6,21 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>856</width>
-    <height>399</height>
+    <width>767</width>
+    <height>472</height>
    </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>767</width>
+    <height>472</height>
+   </size>
+  </property>
+  <property name="maximumSize">
+   <size>
+    <width>767</width>
+    <height>472</height>
+   </size>
   </property>
   <property name="windowTitle">
    <string>Form</string>
@@ -16,8 +28,8 @@
   <widget class="QLabel" name="lbl_usuario">
    <property name="geometry">
     <rect>
-     <x>0</x>
-     <y>-20</y>
+     <x>40</x>
+     <y>30</y>
      <width>401</width>
      <height>291</height>
     </rect>
@@ -25,20 +37,27 @@
    <property name="styleSheet">
     <string notr="true">border-color: rgb(0, 0, 0);
 color: rgb(255, 255, 255);
-font: 9pt &quot;Segoe Fluent Icons&quot;;</string>
+font: 9pt &quot;Sitka Subheading&quot;;</string>
    </property>
    <property name="text">
-    <string>                                       INFORMACION USUARIO</string>
+    <string>INFORMACION USUARIO</string>
+   </property>
+   <property name="alignment">
+    <set>Qt::AlignCenter</set>
    </property>
   </widget>
   <widget class="QPushButton" name="btn_imagenes">
    <property name="geometry">
     <rect>
-     <x>10</x>
-     <y>230</y>
+     <x>50</x>
+     <y>210</y>
      <width>381</width>
      <height>41</height>
     </rect>
+   </property>
+   <property name="styleSheet">
+    <string notr="true">font: 9 pt &quot;Sitka Subheading&quot;;
+</string>
    </property>
    <property name="text">
     <string>ABRIR MODULO IMAGENES</string>
@@ -66,11 +85,14 @@ font: 9pt &quot;Segoe Fluent Icons&quot;;</string>
   <widget class="QPushButton" name="btn_volver">
    <property name="geometry">
     <rect>
-     <x>10</x>
-     <y>300</y>
+     <x>50</x>
+     <y>270</y>
      <width>381</width>
      <height>41</height>
     </rect>
+   </property>
+   <property name="styleSheet">
+    <string notr="true">font: 9 pt &quot;Sitka Subheading&quot;;</string>
    </property>
    <property name="text">
     <string>VOLVER</string>

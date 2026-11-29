@@ -10,17 +10,32 @@
     <height>431</height>
    </rect>
   </property>
+  <property name="minimumSize">
+   <size>
+    <width>709</width>
+    <height>431</height>
+   </size>
+  </property>
+  <property name="maximumSize">
+   <size>
+    <width>709</width>
+    <height>431</height>
+   </size>
+  </property>
   <property name="windowTitle">
    <string>Form</string>
   </property>
   <widget class="QPushButton" name="btn_csv">
    <property name="geometry">
     <rect>
-     <x>60</x>
-     <y>130</y>
+     <x>110</x>
+     <y>190</y>
      <width>201</width>
      <height>31</height>
     </rect>
+   </property>
+   <property name="styleSheet">
+    <string notr="true">font: 9 pt &quot;Sitka Subheading&quot;;</string>
    </property>
    <property name="text">
     <string>ABRIR MODULO SEÑALES.CSV</string>
@@ -29,11 +44,14 @@
   <widget class="QPushButton" name="btn_mat">
    <property name="geometry">
     <rect>
-     <x>60</x>
-     <y>190</y>
+     <x>110</x>
+     <y>240</y>
      <width>201</width>
      <height>31</height>
     </rect>
+   </property>
+   <property name="styleSheet">
+    <string notr="true">font: 9 pt &quot;Sitka Subheading&quot;;</string>
    </property>
    <property name="text">
     <string>ABRIR MODULO SEÑALES.MAT</string>
@@ -42,17 +60,21 @@
   <widget class="QLabel" name="lbl_usuario">
    <property name="geometry">
     <rect>
-     <x>70</x>
-     <y>30</y>
-     <width>171</width>
-     <height>61</height>
+     <x>30</x>
+     <y>100</y>
+     <width>371</width>
+     <height>91</height>
     </rect>
    </property>
    <property name="styleSheet">
-    <string notr="true">color: rgb(255, 255, 255);</string>
+    <string notr="true">color: rgb(255, 255, 255);
+font: 9 pt &quot;Sitka Subheading&quot;;</string>
    </property>
    <property name="text">
-    <string>muestra informacion de usuario</string>
+    <string>Muestra informacion de usuario</string>
+   </property>
+   <property name="alignment">
+    <set>Qt::AlignCenter</set>
    </property>
   </widget>
   <widget class="QLabel" name="label">
@@ -90,11 +112,14 @@
   <widget class="QPushButton" name="btn_volver">
    <property name="geometry">
     <rect>
-     <x>60</x>
-     <y>250</y>
+     <x>110</x>
+     <y>290</y>
      <width>201</width>
      <height>31</height>
     </rect>
+   </property>
+   <property name="styleSheet">
+    <string notr="true">font: 9 pt &quot;Sitka Subheading&quot;;</string>
    </property>
    <property name="text">
     <string>VOLVER</string>
